@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AnkiPro B2 – Cloud</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ══════════════════════════════════
+   TOKENS & RESET
+══════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#07090d;--s1:#0c1018;--s2:#111722;--s3:#161f2e;--s4:#1b2538;--s5:#202c40;
+  --teal:#2dd4bf;--t2:#14b8a6;--t3:#0d9488;--t4:#0a7567;
+  --red:#f87171;--r2:#dc2626;--orange:#fb923c;
+  --green:#4ade80;--g2:#16a34a;
+  --yellow:#facc15;--purple:#a78bfa;--blue:#60a5fa;
+  --c1:#f0f4f8;--c2:#94a3b8;--c3:#64748b;--c4:#475569;--c5:#2d3a4a;
+  --bd:rgba(255,255,255,0.055);--bd2:rgba(255,255,255,0.09);
+  --ra:10px;--rb:14px;--rc:20px;
+  --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--c1);font-family:var(--font);font-size:14px;overflow:hidden}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--s5);border-radius:2px}
+
+/* ══════════════════════════════════
+   LAYOUT
+══════════════════════════════════ */
+.app{display:flex;height:100vh}
+#sidebar{width:220px;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;transition:width .3s}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#page-body{flex:1;overflow-y:auto;padding:20px 22px}
+
+/* ══════════════════════════════════
+   SIDEBAR
+══════════════════════════════════ */
+.logo{padding:18px 14px 14px;border-bottom:1px solid var(--bd)}
+.logo-row{display:flex;align-items:center;gap:9px}
+.logo-gem{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--t3),var(--t4));display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 18px rgba(13,148,136,0.4);flex-shrink:0}
+.logo-name{font-size:15px;font-weight:800;letter-spacing:-0.5px}
+.logo-badge{font-size:9px;color:var(--teal);background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.18);padding:2px 7px;border-radius:4px;margin-top:2px;display:inline-block;letter-spacing:1.2px;font-weight:600}
+.sync-dot{width:7px;height:7px;border-radius:50%;margin-left:auto;flex-shrink:0;transition:background .3s}
+.sync-dot.ok{background:var(--green)}.sync-dot.syncing{background:var(--yellow);animation:blink 1s ease infinite}
+.sync-dot.err{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.user-blk{padding:11px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:9px}
+.av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--t3),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.u-name{font-size:11px;font-weight:600}.u-sub{font-size:9px;color:var(--c4);margin-top:1px}
+.u-xp{height:2px;background:var(--s5);border-radius:1px;margin-top:4px;overflow:hidden}
+.u-xp-fill{height:100%;width:68%;background:linear-gradient(90deg,var(--t3),var(--teal))}
+
+.nav{flex:1;overflow-y:auto;padding:8px}
+.ns{font-size:9px;color:var(--c5);text-transform:uppercase;letter-spacing:1.5px;padding:9px 8px 3px;font-weight:700}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:8px;cursor:pointer;font-size:12.5px;color:var(--c3);margin-bottom:1px;transition:all .14s;user-select:none}
+.ni:hover{color:var(--c2);background:rgba(255,255,255,.03)}
+.ni.on{color:var(--teal);font-weight:600;background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.12)}
+.ni svg{width:14px;height:14px;flex-shrink:0;stroke-width:2}
+.nb{margin-left:auto;font-size:10px;font-weight:700;padding:1px 6px;border-radius:7px;line-height:1.5}
+.nb.r{background:rgba(220,38,38,.15);color:var(--red)}.nb.g{background:rgba(13,148,136,.15);color:var(--teal)}
+
+/* ══════════════════════════════════
+   TOPBAR
+══════════════════════════════════ */
+#topbar{height:50px;background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 18px;gap:12px;flex-shrink:0}
+.tb-title{font-size:15px;font-weight:700;flex:1;letter-spacing:-0.3px}
+.chip{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:16px;font-size:11px;font-weight:600;border:1px solid}
+.chip.fire{background:rgba(250,204,21,.06);border-color:rgba(250,204,21,.14);color:var(--yellow)}
+.chip.xp{background:rgba(45,212,191,.05);border-color:rgba(45,212,191,.1);color:var(--teal)}
+.xpr{width:70px;height:3px;background:var(--s5);border-radius:2px;overflow:hidden}
+.xpf{height:100%;width:68%;background:linear-gradient(90deg,var(--t3),var(--teal))}
+
+/* ══════════════════════════════════
+   CARDS / GRID
+══════════════════════════════════ */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rb);padding:18px 20px;margin-bottom:10px}
+.card:hover{border-color:var(--bd2)}
+.ct{font-size:9.5px;color:var(--c4);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+
+/* ══════════════════════════════════
+   METRIC
+══════════════════════════════════ */
+.mc{background:var(--s2);border:1px solid var(--bd);border-radius:var(--ra);padding:13px 15px;transition:all .2s;cursor:default}
+.mc:hover{border-color:var(--bd2);transform:translateY(-1px)}
+.mv{font-size:28px;font-weight:800;line-height:1;letter-spacing:-1px}
+.ml{font-size:9px;color:var(--c4);margin-top:4px;text-transform:uppercase;letter-spacing:.9px}
+.mch{font-size:10px;margin-top:3px}
+.up{color:var(--green)}.dn{color:var(--red)}.nu{color:var(--c4)}
+
+/* chart */
+.cw{position:relative;width:100%}
+.cw.h160{height:160px}.cw.h200{height:200px}.cw.h240{height:240px}.cw.h280{height:280px}
+
+/* ══════════════════════════════════
+   DECK LIST
+══════════════════════════════════ */
+.deck-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--ra);cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:6px}
+.deck-row:hover{background:var(--s2);border-color:var(--bd)}
+.deck-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;border:1px solid var(--bd)}
+.deck-info{flex:1;min-width:0}
+.deck-name{font-size:13px;font-weight:600;margin-bottom:2px}
+.deck-sub{font-size:10px;color:var(--c4)}
+.deck-counts{display:flex;gap:5px}
+.dc{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px}
+.dc.new{background:rgba(96,165,250,.1);color:var(--blue)}
+.dc.lrn{background:rgba(251,146,60,.1);color:var(--orange)}
+.dc.rev{background:rgba(74,222,128,.1);color:var(--green)}
+
+/* ══════════════════════════════════
+   REVIEW SCREEN
+══════════════════════════════════ */
+.rev-wrap{display:flex;flex-direction:column;height:100%;padding:14px 18px;gap:10px}
+.rev-prog{height:3px;background:var(--s4);border-radius:2px;overflow:hidden;flex-shrink:0}
+.rev-prog-fill{height:100%;background:linear-gradient(90deg,var(--t3),var(--teal));transition:width .4s ease}
+.flip-scene{flex:1;perspective:1200px;cursor:pointer;min-height:0}
+.flip-card{width:100%;height:100%;transition:transform .55s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d;position:relative}
+.flip-card.flipped{transform:rotateY(180deg)}
+.fc-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--rc);border:1px solid var(--bd2);display:flex;flex-direction:column;overflow:hidden}
+.fc-front{background:linear-gradient(160deg,var(--s2),var(--s3))}
+.fc-back{background:linear-gradient(160deg,var(--s3),var(--s4));transform:rotateY(180deg)}
+.fc-hd{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.fc-type{font-size:9px;color:var(--c4);text-transform:uppercase;letter-spacing:1.2px;font-weight:700}
+.fc-tags{display:flex;gap:4px;flex-wrap:wrap}
+.fc-tag{font-size:9px;padding:1px 6px;border-radius:5px;background:var(--s4);color:var(--c3);border:1px solid var(--bd)}
+.fc-body{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+.fc-em{font-size:50px;flex-shrink:0}
+.fc-sent{font-size:20px;font-weight:700;text-align:center;line-height:1.6;letter-spacing:-0.3px}
+.fc-sent .cloze{color:var(--teal);border-bottom:2px solid var(--teal);padding:0 4px}
+.fc-sent .blank{color:transparent;background:var(--s5);border-radius:4px;padding:0 18px;user-select:none}
+.fc-hint{font-size:11px;color:var(--c4);text-align:center;font-style:italic}
+.fc-trans{font-size:15px;color:var(--c2);text-align:center;line-height:1.7}
+.fc-gram{background:rgba(45,212,191,.06);border:1px solid rgba(45,212,191,.14);border-radius:var(--ra);padding:11px 13px;width:100%;font-size:11px;line-height:1.8;color:var(--c3)}
+.fc-gram strong{color:var(--teal);font-family:var(--mono);font-size:12px}
+.fc-gram em{color:var(--yellow)}
+.fc-ft{padding:10px 16px;border-top:1px solid var(--bd);text-align:center;flex-shrink:0;font-size:10px;color:var(--c5)}
+.ans-row{display:flex;gap:7px;flex-shrink:0}
+.ans{flex:1;border:none;border-radius:var(--rb);padding:11px 6px;cursor:pointer;font-weight:700;font-size:12px;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--font)}
+.ans:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.ans .ai{font-size:9px;font-weight:500;opacity:.7}
+.again{background:rgba(220,38,38,.15);color:var(--red);border:1px solid rgba(220,38,38,.25)}
+.hard{background:rgba(251,146,60,.12);color:var(--orange);border:1px solid rgba(251,146,60,.22)}
+.good{background:rgba(45,212,191,.12);color:var(--teal);border:1px solid rgba(45,212,191,.22)}
+.easy{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.22)}
+.done-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:20px;padding:30px;text-align:center}
+.done-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:400px}
+.ds{background:var(--s2);border:1px solid var(--bd);border-radius:var(--ra);padding:13px;text-align:center}
+.ds-v{font-size:22px;font-weight:800}.ds-l{font-size:10px;color:var(--c4);margin-top:2px;text-transform:uppercase;letter-spacing:.8px}
+
+/* ══════════════════════════════════
+   BROWSE TABLE
+══════════════════════════════════ */
+.btable{width:100%;border-collapse:collapse;font-size:12px}
+.btable th{padding:8px 10px;text-align:left;font-size:9px;color:var(--c4);text-transform:uppercase;letter-spacing:1px;font-weight:700;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--s1)}
+.btable td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btable tr:hover td{background:rgba(255,255,255,.02)}
+.spill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:9px;font-weight:600}
+.sn{background:rgba(96,165,250,.1);color:var(--blue)}
+.sl{background:rgba(251,146,60,.1);color:var(--orange)}
+.sr{background:rgba(74,222,128,.1);color:var(--green)}
+.sch{background:rgba(248,113,113,.12);color:var(--red)}
+
+/* ══════════════════════════════════
+   ADD CARD FORM
+══════════════════════════════════ */
+.fl{font-size:10px;color:var(--c4);text-transform:uppercase;letter-spacing:.9px;font-weight:700;margin-bottom:5px;display:block}
+.fi{width:100%;background:var(--s2);border:1px solid var(--bd2);border-radius:var(--ra);padding:9px 12px;color:var(--c1);font-size:13px;outline:none;font-family:var(--font);transition:border-color .15s}
+.fi:focus{border-color:var(--t3);box-shadow:0 0 0 3px rgba(13,148,136,.09)}
+.fi::placeholder{color:var(--c5)}
+textarea.fi{resize:vertical;min-height:60px;line-height:1.6}
+.fr{margin-bottom:13px}
+
+/* ══════════════════════════════════
+   BUTTONS
+══════════════════════════════════ */
+.btn{background:linear-gradient(135deg,var(--t3),var(--t4));color:#fff;border:none;border-radius:var(--ra);padding:10px 17px;cursor:pointer;font-size:12.5px;font-weight:600;letter-spacing:.3px;transition:all .15s;font-family:var(--font)}
+.btn:hover{opacity:.9;box-shadow:0 4px 14px rgba(13,148,136,.35);transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sec{background:var(--s3);color:var(--c2);border:1px solid var(--bd2);box-shadow:none}
+.btn.sec:hover{background:var(--s4);transform:none;box-shadow:none}
+.btn.danger{background:rgba(220,38,38,.12);color:var(--red);border:1px solid rgba(220,38,38,.2);box-shadow:none}
+
+/* ══════════════════════════════════
+   HEATMAP
+══════════════════════════════════ */
+.heatmap{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:8px}
+.hc{aspect-ratio:1;border-radius:2px;cursor:pointer;transition:transform .1s}
+.hc:hover{transform:scale(1.4)}
+.h0{background:var(--s3)}.h1{background:rgba(13,148,136,.2)}.h2{background:rgba(13,148,136,.4)}.h3{background:rgba(13,148,136,.6)}.h4{background:rgba(13,148,136,.8)}.h5{background:var(--t3)}
+
+/* ══════════════════════════════════
+   MODALS
+══════════════════════════════════ */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.ov.on{display:flex}
+.modal{background:var(--s1);border:1px solid var(--bd2);border-radius:var(--rc);width:500px;max-width:92vw;max-height:88vh;overflow-y:auto;padding:24px;animation:pop .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--s3);border:1px solid var(--bd2);border-radius:24px;padding:9px 18px;font-size:12px;font-weight:500;z-index:500;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:rgba(74,222,128,.3);color:var(--green)}
+.toast.bad{border-color:rgba(248,113,113,.3);color:var(--red)}
+.toast.warn{border-color:rgba(250,204,21,.3);color:var(--yellow)}
+
+/* ══════════════════════════════════
+   LOADING OVERLAY
+══════════════════════════════════ */
+#loading-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s}
+#loading-screen.hidden{opacity:0;pointer-events:none}
+.spin{width:36px;height:36px;border:3px solid rgba(45,212,191,.15);border-top-color:var(--teal);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══════════════════════════════════
+   SKILL BARS
+══════════════════════════════════ */
+.sk-bar{height:6px;background:var(--s4);border-radius:3px;overflow:hidden;margin-top:5px}
+.sk-fill{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* ══════════════════════════════════
+   MISC UTILS
+══════════════════════════════════ */
+.row{display:flex;align-items:center;gap:8px}
+.mb10{margin-bottom:10px}.mt8{margin-top:8px}.mt12{margin-top:12px}
+.mono{font-family:var(--mono)}
+.badge{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:600}
+.page-anim{animation:pi .22s ease}
+@keyframes pi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.sep{height:1px;background:var(--bd);margin:12px 0}
+.voc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.vc{background:var(--s2);border:1px solid var(--bd);border-radius:var(--ra);padding:11px 13px;cursor:pointer;transition:all .15s}
+.vc:hover{border-color:var(--t3);background:rgba(45,212,191,.04)}
+.vc-w{font-size:13px;font-weight:600;color:var(--c1);margin-bottom:2px}
+.vc-t{font-size:10px;color:var(--c4)}.vc-tag{font-size:9px;color:var(--teal);margin-top:3px}
+.export-area{background:var(--s2);border:1px solid var(--bd);border-radius:var(--ra);padding:14px;font-family:var(--mono);font-size:11px;max-height:200px;overflow-y:auto;word-break:break-all;color:var(--c3);margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen">
+  <div style="font-size:28px">🧠</div>
+  <div class="spin"></div>
+  <div style="font-size:13px;color:var(--c3)" id="load-msg">در حال اتصال به Supabase...</div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="logo">
+      <div class="logo-row">
+        <div class="logo-gem">🧠</div>
+        <div>
+          <div class="logo-name">AnkiPro</div>
+          <div class="logo-badge">CLOUD · B2</div>
+        </div>
+        <div class="sync-dot" id="sync-dot" title="Sync-Status"></div>
+      </div>
+    </div>
+    <div class="user-blk">
+      <div class="av">AR</div>
+      <div style="flex:1;min-width:0">
+        <div class="u-name">Aria Rezaei</div>
+        <div class="u-sub">Level 12 · Cloud-Sync ☁️</div>
+        <div class="u-xp"><div class="u-xp-fill" id="xp-fill"></div></div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="ns">Lernen</div>
+      <div class="ni on" id="ni-decks" onclick="go('decks')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Decks <span class="nb r" id="nb-due" style="display:none">0</span>
+      </div>
+      <div class="ni" id="ni-review" onclick="startReview()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round"/></svg>
+        Wiederholen <span class="nb r" id="nb-rev2" style="display:none">0</span>
+      </div>
+      <div class="ni" id="ni-voc" onclick="go('voc')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-linecap="round"/></svg>
+        Vokabelliste
+      </div>
+      <div class="ni" id="ni-add" onclick="go('add')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round"/></svg>
+        Karte hinzufügen
+      </div>
+      <div class="ns">Analyse</div>
+      <div class="ni" id="ni-browse" onclick="go('browse')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h8" stroke-linecap="round"/></svg>
+        Kartenbrowser
+      </div>
+      <div class="ni" id="ni-stats" onclick="go('stats')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Statistiken
+      </div>
+      <div class="ns">System</div>
+      <div class="ni" id="ni-settings" onclick="go('settings')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round"/><circle cx="12" cy="12" r="3" stroke-linecap="round"/></svg>
+        Einstellungen
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <div class="tb-title" id="page-title">Decks</div>
+      <div class="row">
+        <div class="chip fire">🔥 <span id="streak-n">0</span> Tage</div>
+        <div class="chip xp">LVL 12 <div class="xpr"><div class="xpf"></div></div> 340/500</div>
+      </div>
+    </div>
+    <div id="page-body" class="page-anim"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="ov" id="editModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:700">Karte bearbeiten</div>
+      <button onclick="closeEdit()" class="btn sec" style="padding:5px 11px;font-size:11px">✕</button>
+    </div>
+    <div id="edit-body"></div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="ov" id="importModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:700">📥 Import JSON</div>
+      <button onclick="document.getElementById('importModal').classList.remove('on')" class="btn sec" style="padding:5px 11px;font-size:11px">✕</button>
+    </div>
+    <textarea class="fi" id="import-json" rows="8" placeholder='[{"deck_id":"job","front":"...","back":"..."}]'></textarea>
+    <div class="row mt8">
+      <button onclick="doImport()" class="btn" style="flex:1">📥 Importieren</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════════════
+  JAVASCRIPT MODULES
+══════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ════════════════════════════════════
+   MODULE 1: CONFIG & SUPABASE INIT
+════════════════════════════════════ */
+const CONFIG = {
+  SUPABASE_URL: 'https://mznwahrvpthcmljfbhxf.supabase.co',
+  SUPABASE_KEY: 'YOUR_PUBLISHABLE_KEY_HERE', // ← کلید publishable خودت رو اینجا بذار
+  NEW_CARDS_PER_DAY: 20,
+};
+
+let SB = null; // Supabase client
+
+async function initSupabase() {
+  try {
+    SB = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+    // Test connection
+    const { error } = await SB.from('decks').select('id').limit(1);
+    if (error) throw error;
+    setSyncDot('ok');
+    return true;
+  } catch (e) {
+    console.error('Supabase init failed:', e);
+    setSyncDot('err');
+    return false;
+  }
+}
+
+function setSyncDot(state) {
+  const dot = document.getElementById('sync-dot');
+  if (dot) dot.className = 'sync-dot ' + state;
+}
+
+/* ════════════════════════════════════
+   MODULE 2: STATE MANAGEMENT
+════════════════════════════════════ */
+const STATE = {
+  cards: [],        // loaded from Supabase
+  decks: [],        // loaded from Supabase
+  deckStats: {},    // {deck_id: {total,new,learning,review,due}}
+  reviewLog: [],    // daily stats from DB
+  settings: {},
+  session: { correct: 0, wrong: 0, done: 0 },
+  reviewQueue: [],
+  reviewIdx: 0,
+  revShown: false,
+  currentPage: 'decks',
+  charts: {},
+};
+
+function getCard(id) { return STATE.cards.find(c => c.id === id); }
+
+function getDue() {
+  const now = new Date();
+  return STATE.cards.filter(c => new Date(c.due) <= now && c.status !== 'leech');
+}
+function getNew() { return STATE.cards.filter(c => c.status === 'new'); }
+
+/* ════════════════════════════════════
+   MODULE 3: SUPABASE DATA LAYER
+════════════════════════════════════ */
+async function loadDecks() {
+  setSyncDot('syncing');
+  const { data, error } = await SB.from('decks').select('*').order('id');
+  if (error) { setSyncDot('err'); toast('Fehler beim Laden der Decks', 'bad'); return; }
+  STATE.decks = data || [];
+  setSyncDot('ok');
+}
+
+async function loadCards(deckId = null) {
+  setSyncDot('syncing');
+  let query = SB.from('cards').select('*').order('created_at');
+  if (deckId) query = query.eq('deck_id', deckId);
+  const { data, error } = await query;
+  if (error) { setSyncDot('err'); toast('Fehler beim Laden der Karten', 'bad'); return; }
+  if (deckId) {
+    STATE.cards = STATE.cards.filter(c => c.deck_id !== deckId).concat(data || []);
+  } else {
+    STATE.cards = data || [];
+  }
+  setSyncDot('ok');
+}
+
+async function loadReviewLog() {
+  const { data } = await SB.from('daily_review_stats').select('*');
+  STATE.reviewLog = data || [];
+}
+
+async function loadSettings() {
+  const { data } = await SB.from('settings').select('*');
+  if (data) data.forEach(r => { STATE.settings[r.key] = r.value; });
+}
+
+async function saveCardToDB(card) {
+  setSyncDot('syncing');
+  const { data, error } = await SB.from('cards').insert([card]).select().single();
+  if (error) { setSyncDot('err'); toast('Fehler beim Speichern', 'bad'); return null; }
+  STATE.cards.push(data);
+  setSyncDot('ok');
+  updateBadges();
+  return data;
+}
+
+async function updateCardInDB(card) {
+  setSyncDot('syncing');
+  const { error } = await SB.from('cards').update({
+    interval: card.interval, ef: card.ef, reps: card.reps,
+    lapses: card.lapses, due: card.due, status: card.status,
+    total_reviews: card.total_reviews, correct_reviews: card.correct_reviews,
+    last_review: card.last_review,
+  }).eq('id', card.id);
+  if (error) { setSyncDot('err'); return; }
+  const idx = STATE.cards.findIndex(c => c.id === card.id);
+  if (idx >= 0) STATE.cards[idx] = { ...STATE.cards[idx], ...card };
+  setSyncDot('ok');
+}
+
+async function updateCardFields(id, fields) {
+  setSyncDot('syncing');
+  const { error } = await SB.from('cards').update(fields).eq('id', id);
+  if (error) { setSyncDot('err'); toast('Fehler beim Update', 'bad'); return; }
+  const idx = STATE.cards.findIndex(c => c.id === id);
+  if (idx >= 0) STATE.cards[idx] = { ...STATE.cards[idx], ...fields };
+  setSyncDot('ok');
+}
+
+async function deleteCardFromDB(id) {
+  setSyncDot('syncing');
+  const { error } = await SB.from('cards').delete().eq('id', id);
+  if (error) { setSyncDot('err'); toast('Fehler beim Löschen', 'bad'); return false; }
+  STATE.cards = STATE.cards.filter(c => c.id !== id);
+  setSyncDot('ok');
+  return true;
+}
+
+async function logReview(card, rating, correct, efBefore, efAfter, intBefore, intAfter) {
+  await SB.from('review_log').insert([{
+    card_id: card.id, deck_id: card.deck_id,
+    rating, correct, ef_before: efBefore, ef_after: efAfter,
+    interval_before: intBefore, interval_after: intAfter,
+    reviewed_at: new Date().toISOString(),
+  }]);
+}
+
+async function updateStreak() {
+  const today = new Date().toISOString().slice(0,10);
+  const last = STATE.settings['last_study_date'] || '';
+  const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  let streak = parseInt(STATE.settings['streak'] || '0');
+  if (last === today) return;
+  if (last === yesterday) streak++;
+  else if (last !== today) streak = 1;
+  STATE.settings['streak'] = String(streak);
+  STATE.settings['last_study_date'] = today;
+  document.getElementById('streak-n').textContent = streak;
+  await SB.from('settings').upsert([{key:'streak',value:String(streak)},{key:'last_study_date',value:today}]);
+}
+
+async function importCardsFromJSON(jsonArr) {
+  setSyncDot('syncing');
+  const rows = jsonArr.map(c => ({
+    deck_id: c.deck_id || 'job', type: c.type || 'cloze',
+    front: c.front || '', back: c.back || '',
+    grammar: c.grammar || '', image: c.image || '📝',
+    tags: c.tags || [], word: c.word || '', translation: c.translation || '',
+    interval: 1, ef: 2.5, reps: 0, lapses: 0,
+    due: new Date().toISOString(), status: 'new',
+    total_reviews: 0, correct_reviews: 0,
+  }));
+  const { data, error } = await SB.from('cards').insert(rows).select();
+  if (error) { setSyncDot('err'); toast('Import Fehler: ' + error.message, 'bad'); return 0; }
+  STATE.cards.push(...(data || []));
+  setSyncDot('ok');
+  updateBadges();
+  return (data || []).length;
+}
+
+/* ════════════════════════════════════
+   MODULE 4: SM-2 ALGORITHM
+════════════════════════════════════ */
+function sm2(card, q) {
+  let { interval, ef, reps, lapses } = card;
+  const efBefore = ef, intBefore = interval;
+  if (q === 0) { lapses++; interval = 1; reps = 0; ef = Math.max(1.3, ef - 0.2); }
+  else if (q === 1) { interval = reps === 0 ? 1 : Math.max(1, Math.round(interval * 1.2)); ef = Math.max(1.3, ef - 0.15); reps++; }
+  else if (q === 2) { interval = reps === 0 ? 1 : reps === 1 ? 4 : Math.round(interval * ef); ef = Math.max(1.3, ef + (0.1 - (3 - q) * (0.08 + (3 - q) * 0.02))); reps++; }
+  else { interval = reps === 0 ? 4 : reps === 1 ? 6 : Math.round(interval * ef * 1.3); ef += 0.1; reps++; }
+  interval = Math.min(interval, 365);
+  const due = new Date(Date.now() + interval * 86400000).toISOString();
+  const status = lapses >= 4 ? 'leech' : reps > 1 ? 'review' : 'learning';
+  return { ...card, interval, ef, reps, lapses, due, status,
+    total_reviews: (card.total_reviews || 0) + 1,
+    correct_reviews: (card.correct_reviews || 0) + (q > 0 ? 1 : 0),
+    last_review: new Date().toISOString(),
+    _efBefore: efBefore, _intBefore: intBefore };
+}
+
+/* ════════════════════════════════════
+   MODULE 5: NAVIGATION
+════════════════════════════════════ */
+const PAGE_TITLES = {
+  decks:'Decks', voc:'Vokabelliste', add:'Neue Karte',
+  browse:'Kartenbrowser', stats:'Statistiken', settings:'Einstellungen', review:'Wiederholung'
+};
+
+function go(page) {
+  STATE.currentPage = page;
+  document.querySelectorAll('.ni').forEach(el => el.classList.remove('on'));
+  const el = document.getElementById('ni-' + page);
+  if (el) el.classList.add('on');
+  document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
+  Object.values(STATE.charts).forEach(c => { try { c.destroy(); } catch(_) {} });
+  STATE.charts = {};
+  const body = document.getElementById('page-body');
+  body.style.animation = 'none';
+  requestAnimationFrame(() => { body.style.animation = ''; body.className = 'page-anim'; renderPage(body); });
+  updateBadges();
+}
+
+function renderPage(b) {
+  if (STATE.currentPage === 'decks') renderDecks(b);
+  else if (STATE.currentPage === 'voc') renderVoc(b);
+  else if (STATE.currentPage === 'add') renderAdd(b);
+  else if (STATE.currentPage === 'browse') renderBrowse(b);
+  else if (STATE.currentPage === 'stats') renderStats(b);
+  else if (STATE.currentPage === 'settings') renderSettings(b);
+  else if (STATE.currentPage === 'review') renderReview(b);
+}
+
+function updateBadges() {
+  const n = getDue().length;
+  ['nb-due','nb-rev2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = n; el.style.display = n ? '' : 'none'; }
+  });
+}
+
+/* ════════════════════════════════════
+   MODULE 6: PAGE – DECKS
+════════════════════════════════════ */
+function renderDecks(b) {
+  const due = getDue().length;
+  const total = STATE.cards.length;
+  const revCards = STATE.cards.filter(c => c.total_reviews > 0);
+  const avgAcc = revCards.length ? Math.round(revCards.reduce((s, c) => s + (c.correct_reviews / c.total_reviews), 0) / revCards.length * 100) : 0;
+  const lch = STATE.cards.filter(c => c.status === 'leech').length;
+
+  b.innerHTML = `
+  <div class="g4 mb10">
+    <div class="mc"><div class="mv" style="color:var(--teal)">${due}</div><div class="ml">Heute fällig</div><div class="mch ${due > 0 ? 'dn' : 'up'}">${due > 0 ? '⚡ Jetzt lernen' : '✓ Alles erledigt'}</div></div>
+    <div class="mc"><div class="mv">${total}</div><div class="ml">Karten gesamt</div><div class="mch nu">${getNew().length} neu · ☁️ Cloud</div></div>
+    <div class="mc"><div class="mv" style="color:var(--green)">${avgAcc}%</div><div class="ml">Ø Retention</div><div class="mch up">↑ aus Cloud-Daten</div></div>
+    <div class="mc"><div class="mv" style="color:${lch > 0 ? 'var(--red)' : 'var(--c4)'}">${lch}</div><div class="ml">Leech-Karten</div><div class="mch ${lch > 0 ? 'dn' : 'nu'}">${lch > 0 ? '❗ Überarbeiten' : '✓ Keine'}</div></div>
+  </div>
+  ${due > 0 ? `
+  <div style="background:linear-gradient(135deg,rgba(13,148,136,.12),rgba(45,212,191,.04));border:1px solid rgba(45,212,191,.18);border-radius:var(--rb);padding:15px 18px;margin-bottom:10px;display:flex;align-items:center;gap:14px">
+    <div style="font-size:26px">🎯</div>
+    <div style="flex:1"><div style="font-size:14px;font-weight:700;margin-bottom:2px">${due} Karte${due > 1 ? 'n' : ''} warten</div>
+      <div style="font-size:11px;color:var(--c3)">${STATE.cards.filter(c=>c.status==='new'&&new Date(c.due)<=new Date()).length} Neu · ${STATE.cards.filter(c=>c.status==='learning'&&new Date(c.due)<=new Date()).length} In Übung</div></div>
+    <button onclick="startReview()" class="btn" style="font-size:13px;padding:11px 20px">▶ Jetzt lernen</button>
+  </div>` : ''}
+  <div class="card mb10">
+    <div class="ct">📦 Decks (${STATE.decks.length} Kapitel · ${total} Karten gesamt)</div>
+    ${STATE.decks.map(d => {
+      const dc = STATE.cards.filter(c => c.deck_id === d.id);
+      const dn = dc.filter(c => c.status === 'new').length;
+      const dl = dc.filter(c => c.status === 'learning' && new Date(c.due) <= new Date()).length;
+      const dr = dc.filter(c => c.status === 'review' && new Date(c.due) <= new Date()).length;
+      const dd = dn + dl + dr;
+      return `<div class="deck-row" onclick="startDeckReview('${d.id}')">
+        <div class="deck-icon" style="background:${d.color}">${d.icon}</div>
+        <div class="deck-info">
+          <div class="deck-name">${d.name}</div>
+          <div class="deck-sub">${d.description} · ${dc.length} Karten</div>
+        </div>
+        <div class="deck-counts">
+          ${dn > 0 ? `<span class="dc new">${dn}</span>` : ''}
+          ${dl > 0 ? `<span class="dc lrn">${dl}</span>` : ''}
+          ${dr > 0 ? `<span class="dc rev">${dr}</span>` : ''}
+          ${dd === 0 ? `<span style="font-size:11px;color:var(--c5)">✓</span>` : ''}
+        </div>
+      </div>`;
+    }).join('')}
+  </div>
+  <div class="g2">
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">📅 Fällig in 7 Tagen</div>
+      <div style="display:flex;align-items:flex-end;gap:6px;height:70px;padding-top:8px" id="fcast"></div>
+      <div style="display:flex;margin-top:5px">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div style="flex:1;text-align:center;font-size:9px;color:var(--c5)">${d}</div>`).join('')}</div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">🍩 Karten-Status</div>
+      <div class="cw h160"><canvas id="cpie" role="img" aria-label="Status">Daten</canvas></div>
+    </div>
+  </div>`;
+
+  setTimeout(() => {
+    const fw = document.getElementById('fcast');
+    if (fw) {
+      const cnt = Array.from({length:7}, (_, i) => STATE.cards.filter(c => {
+        const d = new Date(c.due); const s = new Date(Date.now()+i*86400000); const e = new Date(Date.now()+(i+1)*86400000);
+        return d >= s && d < e;
+      }).length);
+      const mx = Math.max(...cnt, 1);
+      fw.innerHTML = cnt.map(n => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+        <div style="font-size:10px;font-weight:700;color:${n>10?'var(--red)':n>5?'var(--orange)':'var(--teal)'}">${n}</div>
+        <div style="width:100%;height:${Math.max(4,Math.round(n/mx*48))}px;background:${n>10?'rgba(248,113,113,.5)':n>5?'rgba(251,146,60,.4)':'rgba(13,148,136,.4)'};border-radius:3px 3px 0 0"></div>
+      </div>`).join('');
+    }
+    const cp = document.getElementById('cpie');
+    if (cp) {
+      const ns = getNew().length, ls = STATE.cards.filter(c=>c.status==='learning').length, rs = STATE.cards.filter(c=>c.status==='review').length;
+      STATE.charts.pie = new Chart(cp, {type:'doughnut', data:{
+        labels:['Neu','Übung','Wiederholen'],
+        datasets:[{data:[ns,ls,rs],backgroundColor:['rgba(96,165,250,.6)','rgba(251,146,60,.6)','rgba(74,222,128,.6)'],borderWidth:0,hoverOffset:5}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#64748b',font:{size:10},boxWidth:9,padding:10}}}}});
+    }
+  }, 80);
+}
+
+/* ════════════════════════════════════
+   MODULE 7: PAGE – VOCAB LIST
+════════════════════════════════════ */
+let vocFilter = '';
+function renderVoc(b) {
+  b.innerHTML = `
+  <div class="card mb10">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div class="ct" style="margin-bottom:0">📚 Vokabelliste – ${STATE.cards.length} Karten</div>
+      <div class="row" style="flex-wrap:wrap;gap:4px">
+        <span style="padding:4px 10px;border-radius:12px;font-size:10px;font-weight:600;border:1px solid var(--bd2);cursor:pointer;color:var(--c3)" onclick="filterVoc('',this)">Alle</span>
+        ${STATE.decks.map(d=>`<span style="padding:4px 10px;border-radius:12px;font-size:10px;font-weight:600;border:1px solid var(--bd2);cursor:pointer;color:var(--c2);background:${d.color}" onclick="filterVoc('${d.id}',this)">${d.icon}</span>`).join('')}
+      </div>
+    </div>
+    <input class="fi" id="voc-search" placeholder="🔍 Suchen..." oninput="filterVocSearch(this.value)" style="margin-bottom:12px">
+    <div id="voc-grid" class="voc-grid"></div>
+  </div>`;
+  renderVocGrid();
+}
+function filterVoc(deck, el) { vocFilter = deck; renderVocGrid(); }
+function filterVocSearch(q) {
+  const sq = q.toLowerCase();
+  document.querySelectorAll('.vc').forEach(card => {
+    const show = !sq || (card.dataset.w||'').includes(sq) || (card.dataset.t||'').includes(sq);
+    card.style.display = show ? '' : 'none';
+  });
+}
+function renderVocGrid() {
+  const grid = document.getElementById('voc-grid'); if (!grid) return;
+  const list = STATE.cards.filter(c => !vocFilter || c.deck_id === vocFilter);
+  if (!list.length) { grid.innerHTML = `<div style="color:var(--c4);font-size:12px;grid-column:span 3">Keine Karten in diesem Deck.</div>`; return; }
+  const stColor = {new:'var(--blue)',learning:'var(--orange)',review:'var(--green)',leech:'var(--red)'};
+  grid.innerHTML = list.map(c => `
+  <div class="vc" data-w="${(c.word||'').toLowerCase()}" data-t="${(c.translation||'').toLowerCase()}" onclick="openEdit('${c.id}')">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px">
+      <div class="vc-w">${c.image} ${c.word || c.front.slice(0,20)}</div>
+      <div style="width:6px;height:6px;border-radius:50%;background:${stColor[c.status]||'var(--c4)'};flex-shrink:0"></div>
+    </div>
+    <div class="vc-t">${c.translation || c.back.slice(0,30)}</div>
+    <div class="vc-tag">${(c.tags||[]).slice(0,2).join(' · ')}</div>
+  </div>`).join('');
+}
+
+/* ════════════════════════════════════
+   MODULE 8: PAGE – ADD CARD
+════════════════════════════════════ */
+function renderAdd(b) {
+  b.innerHTML = `<div class="g2">
+  <div>
+    <div class="card">
+      <div class="ct">✏️ Neue Karte erstellen</div>
+      <div class="fr"><label class="fl">Deck</label>
+        <select class="fi" id="f-deck">${STATE.decks.map(d=>`<option value="${d.id}">${d.icon} ${d.name}</option>`).join('')}</select></div>
+      <div class="fr"><label class="fl">Typ</label>
+        <select class="fi" id="f-type"><option value="cloze">Lückentext (Cloze)</option><option value="sentence">Satz-Karte</option><option value="image">Bild + Satz</option></select></div>
+      <div class="fr"><label class="fl">Vorderseite (mit {{Lücke}})</label>
+        <textarea class="fi" id="f-front" rows="3" placeholder="Ich {{warte}} auf dich." oninput="updatePreview()"></textarea></div>
+      <div class="fr"><label class="fl">Rückseite (Farsi)</label>
+        <textarea class="fi" id="f-back" rows="2" placeholder="ترجمه فارسی..." oninput="updatePreview()"></textarea></div>
+      <div class="fr"><label class="fl">Grammatik-Hinweis</label>
+        <textarea class="fi" id="f-gram" rows="2" placeholder="warten auf + Akkusativ"></textarea></div>
+      <div class="fr"><label class="fl">Deutsches Wort (Schlüsselwort)</label>
+        <input class="fi" id="f-word" placeholder="z.B.: warten auf"></div>
+      <div class="fr"><label class="fl">Emoji</label>
+        <input class="fi" id="f-emoji" value="📝" maxlength="4" oninput="updatePreview()"></div>
+      <div class="fr"><label class="fl">Tags (kommagetrennt)</label>
+        <input class="fi" id="f-tags" placeholder="Verb, Präp, Akk"></div>
+      <button onclick="doSaveCard()" class="btn" id="save-card-btn" style="width:100%;padding:12px">💾 Karte speichern</button>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="ct">👁️ Live-Vorschau</div>
+      <div style="background:var(--s2);border:1px solid var(--bd2);border-radius:var(--rb);padding:18px;text-align:center;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+        <div id="pv-em" style="font-size:44px">📝</div>
+        <div id="pv-sent" style="font-size:16px;font-weight:600;line-height:1.6;color:var(--c1)">Satz eingeben...</div>
+        <div id="pv-trans" style="font-size:12px;color:var(--c3)">ترجمه اینجا</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">📥 Import / Export</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button onclick="doExport()" class="btn sec" style="flex:1">📤 Export JSON</button>
+        <button onclick="document.getElementById('importModal').classList.add('on')" class="btn sec" style="flex:1">📥 Import JSON</button>
+      </div>
+    </div>
+  </div>
+  </div>`;
+}
+
+function updatePreview() {
+  const f = (document.getElementById('f-front')||{}).value||'';
+  const bk = (document.getElementById('f-back')||{}).value||'';
+  const em = (document.getElementById('f-emoji')||{}).value||'📝';
+  const pem = document.getElementById('pv-em'), ps = document.getElementById('pv-sent'), pt = document.getElementById('pv-trans');
+  if (pem) pem.textContent = em;
+  if (ps) ps.innerHTML = f.replace(/\{\{([^}]+)\}\}/g,'<span style="color:var(--teal);border-bottom:2px solid var(--teal);padding:0 3px">$1</span>') || 'Satz eingeben...';
+  if (pt) pt.textContent = bk || 'ترجمه اینجا';
+}
+
+async function doSaveCard() {
+  const front = (document.getElementById('f-front')||{}).value.trim();
+  const back = (document.getElementById('f-back')||{}).value.trim();
+  if (!front || !back) { toast('Vorder- und Rückseite sind Pflicht!', 'bad'); return; }
+  const tags = ((document.getElementById('f-tags')||{}).value||'').split(',').map(t=>t.trim()).filter(Boolean);
+  const word = ((document.getElementById('f-word')||{}).value||'').trim();
+  // extract word from {{...}} if not set manually
+  const autoWord = word || (front.match(/\{\{([^}]+)\}\}/)?.[1] || '');
+  const card = {
+    deck_id: (document.getElementById('f-deck')||{}).value || STATE.decks[0]?.id || 'job',
+    type: (document.getElementById('f-type')||{}).value || 'cloze',
+    front, back, grammar: (document.getElementById('f-gram')||{}).value.trim(),
+    image: (document.getElementById('f-emoji')||{}).value||'📝',
+    tags, word: autoWord, translation: back,
+    interval: 1, ef: 2.5, reps: 0, lapses: 0,
+    due: new Date().toISOString(), status: 'new',
+    total_reviews: 0, correct_reviews: 0,
+  };
+  const btn = document.getElementById('save-card-btn');
+  if (btn) btn.disabled = true;
+  const saved = await saveCardToDB(card);
+  if (btn) btn.disabled = false;
+  if (saved) {
+    toast('✅ Karte gespeichert!', 'ok');
+    ['f-front','f-back','f-gram','f-word','f-tags'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    updatePreview();
+  }
+}
+
+function doExport() {
+  const json = JSON.stringify(STATE.cards.map(c => ({
+    deck_id:c.deck_id, type:c.type, front:c.front, back:c.back,
+    grammar:c.grammar, image:c.image, tags:c.tags, word:c.word, translation:c.translation
+  })), null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='anki_cards_export.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast('📤 Export abgeschlossen!', 'ok');
+}
+
+async function doImport() {
+  try {
+    const raw = (document.getElementById('import-json')||{}).value.trim();
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) throw new Error('Kein Array');
+    const count = await importCardsFromJSON(arr);
+    toast(`✅ ${count} Karten importiert!`, 'ok');
+    document.getElementById('importModal').classList.remove('on');
+    go('decks');
+  } catch(e) { toast('JSON-Fehler: ' + e.message, 'bad'); }
+}
+
+/* ════════════════════════════════════
+   MODULE 9: REVIEW ENGINE
+════════════════════════════════════ */
+function buildQueue(deckId = null) {
+  const now = new Date();
+  let cards = deckId ? STATE.cards.filter(c => c.deck_id === deckId) : STATE.cards;
+  const lrn = cards.filter(c => c.status === 'learning' && new Date(c.due) <= now);
+  const rev = cards.filter(c => c.status === 'review' && new Date(c.due) <= now);
+  const nw = cards.filter(c => c.status === 'new').slice(0, CONFIG.NEW_CARDS_PER_DAY);
+  STATE.reviewQueue = [...lrn, ...rev, ...nw].filter(c => c.status !== 'leech');
+  STATE.reviewIdx = 0; STATE.revShown = false;
+  STATE.session = { correct: 0, wrong: 0, done: 0 };
+}
+
+function startReview() { buildQueue(); if (!STATE.reviewQueue.length) { toast('Nichts zu wiederholen!', 'ok'); return; } go('review'); }
+function startDeckReview(deck) { buildQueue(deck); if (!STATE.reviewQueue.length) { toast('Deck erledigt! ✓', 'ok'); return; } go('review'); }
+
+let _kbHandler = null;
+function renderReview(b) {
+  if (_kbHandler) { document.removeEventListener('keydown', _kbHandler); _kbHandler = null; }
+  if (!STATE.reviewQueue.length || STATE.reviewIdx >= STATE.reviewQueue.length) { renderDone(b); return; }
+
+  const card = STATE.reviewQueue[STATE.reviewIdx];
+  const prog = Math.round(STATE.reviewIdx / STATE.reviewQueue.length * 100);
+  const cloze = parseCloze(card.front);
+
+  b.innerHTML = ''; b.style.padding = '0';
+  const wrap = document.createElement('div');
+  wrap.className = 'rev-wrap';
+  wrap.innerHTML = `
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div class="row" style="gap:10px">
+      <span style="font-size:11px;color:var(--green)">✓ ${STATE.session.correct}</span>
+      <span style="font-size:11px;color:var(--red)">✗ ${STATE.session.wrong}</span>
+      <span style="font-size:11px;color:var(--c4)">${STATE.reviewIdx+1}/${STATE.reviewQueue.length}</span>
+    </div>
+    <div class="row">
+      ${(card.tags||[]).slice(0,2).map(t=>`<span class="badge" style="background:var(--s3);color:var(--c4);font-size:9px">${t}</span>`).join('')}
+      <button onclick="go('decks')" class="btn sec" style="font-size:10px;padding:4px 9px">✕</button>
+    </div>
+  </div>
+  <div class="rev-prog"><div class="rev-prog-fill" style="width:${prog}%"></div></div>
+
+  <div class="flip-scene" id="flip-scene" onclick="if(!STATE.revShown)showAnswer()">
+    <div class="flip-card" id="flip-card">
+      <div class="fc-face fc-front">
+        <div class="fc-hd">
+          <span class="fc-type">${{sentence:'Satz',cloze:'Lückentext',image:'Bild'}[card.type]||'Karte'}</span>
+          <div class="fc-tags">${(card.tags||[]).map(t=>`<span class="fc-tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-em">${card.image||'📝'}</div>
+          <div class="fc-sent">${cloze.front}</div>
+          <div class="fc-hint">Ergänze das fehlende Wort</div>
+        </div>
+        <div class="fc-ft">Klicken · Leertaste</div>
+      </div>
+      <div class="fc-face fc-back">
+        <div class="fc-hd">
+          <span class="fc-type" style="color:var(--teal)">Antwort</span>
+          <div style="font-size:10px;color:var(--c5)" class="mono">EF ${(card.ef||2.5).toFixed(1)} · ${card.interval||1}d</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-em" style="font-size:40px">${card.image||'📝'}</div>
+          <div class="fc-sent">${cloze.back}</div>
+          <div class="fc-trans">${card.back}</div>
+          <div class="fc-gram">${card.grammar||''}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="flip-hint" style="text-align:center;font-size:11px;color:var(--c5);flex-shrink:0">
+    👆 Klicken oder <kbd style="background:var(--s4);border:1px solid var(--bd2);padding:1px 6px;border-radius:3px;font-size:9px">Space</kbd>
+  </div>
+
+  <div id="ans-row" style="display:none">
+    <div class="ans-row">
+      <button class="ans again" onclick="doAnswer(0)">Nochmal<span class="ai">&lt;1m</span></button>
+      <button class="ans hard" onclick="doAnswer(1)">Schwer<span class="ai">~${Math.max(1,Math.round((card.interval||1)*1.2))}d</span></button>
+      <button class="ans good" onclick="doAnswer(2)">Gut<span class="ai">${(card.reps||0)<2?1:Math.round((card.interval||1)*(card.ef||2.5))}d</span></button>
+      <button class="ans easy" onclick="doAnswer(3)">Einfach<span class="ai">${(card.reps||0)<2?4:Math.round((card.interval||1)*(card.ef||2.5)*1.3)}d</span></button>
+    </div>
+  </div>`;
+
+  b.appendChild(wrap);
+  _kbHandler = (e) => {
+    if (e.code === 'Space') { e.preventDefault(); if (!STATE.revShown) showAnswer(); }
+    else if (e.key === '1' && STATE.revShown) doAnswer(0);
+    else if (e.key === '2' && STATE.revShown) doAnswer(1);
+    else if (e.key === '3' && STATE.revShown) doAnswer(2);
+    else if (e.key === '4' && STATE.revShown) doAnswer(3);
+  };
+  document.addEventListener('keydown', _kbHandler);
+}
+
+function parseCloze(text) {
+  const front = text.replace(/\{\{([^}]+)\}\}/g, '<span class="blank">$1</span>');
+  const back = text.replace(/\{\{([^}]+)\}\}/g, '<span class="cloze">$1</span>');
+  return { front, back };
+}
+
+function showAnswer() {
+  if (STATE.revShown) return;
+  STATE.revShown = true;
+  document.getElementById('flip-card').classList.add('flipped');
+  document.getElementById('flip-hint').style.display = 'none';
+  const ar = document.getElementById('ans-row');
+  if (ar) { ar.style.display = 'block'; ar.style.animation = 'pi .2s ease'; }
+  playBeep(null);
+}
+
+async function doAnswer(q) {
+  if (!STATE.revShown) { showAnswer(); return; }
+  if (_kbHandler) { document.removeEventListener('keydown', _kbHandler); _kbHandler = null; }
+  const card = STATE.reviewQueue[STATE.reviewIdx];
+  const updated = sm2(card, q);
+  // Log to DB (fire and forget)
+  logReview(card, q, q > 0, updated._efBefore, updated.ef, updated._intBefore, updated.interval);
+  // Update card in DB
+  await updateCardInDB(updated);
+  if (q === 0) STATE.session.wrong++; else STATE.session.correct++;
+  STATE.session.done++;
+  STATE.reviewIdx++;
+  STATE.revShown = false;
+  document.getElementById('page-body').style.padding = '0';
+  renderReview(document.getElementById('page-body'));
+  playBeep(q > 0);
+  if (STATE.session.done === 1) await updateStreak();
+}
+
+function renderDone(b) {
+  if (_kbHandler) { document.removeEventListener('keydown', _kbHandler); _kbHandler = null; }
+  const { correct, wrong, done } = STATE.session;
+  const acc = done ? Math.round(correct / done * 100) : 0;
+  b.style.padding = '20px 22px';
+  b.innerHTML = `<div class="done-wrap">
+    <div style="font-size:52px">${acc >= 80 ? '🎉' : acc >= 60 ? '👍' : '💪'}</div>
+    <div style="font-size:24px;font-weight:800;letter-spacing:-0.5px">Session abgeschlossen!</div>
+    <div style="font-size:13px;color:var(--c3);max-width:360px;line-height:1.7">${done} Karten wiederholt · Daten in Supabase gespeichert ☁️</div>
+    <div class="done-stats">
+      <div class="ds"><div class="ds-v" style="color:var(--green)">${correct}</div><div class="ds-l">Richtig</div></div>
+      <div class="ds"><div class="ds-v" style="color:var(--red)">${wrong}</div><div class="ds-l">Falsch</div></div>
+      <div class="ds"><div class="ds-v" style="color:var(--teal)">${acc}%</div><div class="ds-l">Retention</div></div>
+    </div>
+    <div class="row" style="gap:10px">
+      <button onclick="go('decks')" class="btn" style="padding:11px 22px">← Decks</button>
+      <button onclick="startReview()" class="btn sec" style="padding:11px 22px">⟳ Nochmal</button>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════
+   MODULE 10: PAGE – BROWSE
+════════════════════════════════════ */
+function renderBrowse(b) {
+  b.innerHTML = `<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <div class="ct" style="margin-bottom:0">🗂️ Browser – ${STATE.cards.length} Karten</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <select class="fi" id="f-dk" onchange="renderBrowseRows()" style="width:140px;padding:6px 10px">
+        <option value="">Alle Decks</option>${STATE.decks.map(d=>`<option value="${d.id}">${d.name.split(' ')[0]}</option>`).join('')}
+      </select>
+      <select class="fi" id="f-st" onchange="renderBrowseRows()" style="width:130px;padding:6px 10px">
+        <option value="">Alle Status</option>
+        <option value="new">Neu</option><option value="learning">Übung</option>
+        <option value="review">Wiederholen</option><option value="leech">Leech</option>
+      </select>
+      <input class="fi" id="f-sq" placeholder="Suchen..." oninput="renderBrowseRows()" style="width:130px;padding:6px 10px">
+    </div>
+  </div>
+  <div style="overflow-x:auto;max-height:calc(100vh - 240px);overflow-y:auto">
+    <table class="btable">
+      <thead><tr><th>Wort</th><th>Deutsch</th><th>Farsi</th><th>Status</th><th>EF</th><th>Fällig</th><th></th></tr></thead>
+      <tbody id="browse-rows"></tbody>
+    </table>
+  </div>
+  </div>`;
+  renderBrowseRows();
+}
+
+function renderBrowseRows() {
+  const dk = (document.getElementById('f-dk')||{}).value||'';
+  const st = (document.getElementById('f-st')||{}).value||'';
+  const sq = ((document.getElementById('f-sq')||{}).value||'').toLowerCase();
+  const rows = document.getElementById('browse-rows'); if (!rows) return;
+  const filtered = STATE.cards.filter(c => {
+    if (dk && c.deck_id !== dk) return false;
+    if (st && c.status !== st) return false;
+    if (sq && !(c.word||'').toLowerCase().includes(sq) && !(c.translation||'').toLowerCase().includes(sq) && !c.front.toLowerCase().includes(sq)) return false;
+    return true;
+  });
+  if (!filtered.length) { rows.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--c4)">Keine Karten</td></tr>`; return; }
+  rows.innerHTML = filtered.map(c => {
+    const dueDate = new Date(c.due);
+    const due = dueDate <= new Date() ? `<span style="color:var(--red)">Jetzt</span>` : `<span style="color:var(--c4)">${Math.ceil((dueDate-Date.now())/86400000)}d</span>`;
+    const spill = {new:'sn',learning:'sl',review:'sr',leech:'sch'}[c.status]||'sn';
+    return `<tr>
+      <td>${c.image||'📝'}</td>
+      <td title="${c.front}">${(c.word||c.front.replace(/\{\{([^}]+)\}\}/g,'$1')).slice(0,28)}</td>
+      <td style="color:var(--c3)">${(c.translation||c.back).slice(0,24)}</td>
+      <td><span class="spill ${spill}">${{new:'Neu',learning:'Übung',review:'Wdh.',leech:'Leech'}[c.status]||c.status}</span></td>
+      <td class="mono" style="color:${c.ef>=2.5?'var(--green)':c.ef>=2?'var(--orange)':'var(--red)'}">${(c.ef||2.5).toFixed(1)}</td>
+      <td>${due}</td>
+      <td><button onclick="openEdit('${c.id}')" class="btn sec" style="padding:3px 8px;font-size:9px">✏️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════
+   MODULE 11: PAGE – STATS (mit echten DB-Daten)
+════════════════════════════════════ */
+async function renderStats(b) {
+  // Load fresh log data
+  await loadReviewLog();
+  const total = STATE.cards.length;
+  const revCards = STATE.cards.filter(c => c.total_reviews > 0);
+  const acc = revCards.length ? Math.round(revCards.reduce((s,c)=>s+c.correct_reviews/c.total_reviews,0)/revCards.length*100) : 0;
+  const mature = STATE.cards.filter(c => c.interval >= 21).length;
+  const lch = STATE.cards.filter(c => c.status === 'leech').length;
+  const hm = Array.from({length:182},(_,i)=>{const r=Math.random(),v=r>.55?0:r>.4?1:r>.3?2:r>.2?3:r>.1?4:5;return`<div class="hc h${v}"></div>`}).join('');
+
+  b.innerHTML = `
+  <div class="g5 mb10">
+    <div class="mc"><div class="mv" style="color:var(--teal)">${acc}%</div><div class="ml">Retention ☁️</div></div>
+    <div class="mc"><div class="mv">${total}</div><div class="ml">Karten</div></div>
+    <div class="mc"><div class="mv" style="color:var(--green)">${mature}</div><div class="ml">Reif ≥21d</div></div>
+    <div class="mc"><div class="mv" style="color:var(--yellow)">${STATE.settings['streak']||0}</div><div class="ml">Streak</div></div>
+    <div class="mc"><div class="mv" style="color:${lch>0?'var(--red)':'var(--c4)'}">${lch}</div><div class="ml">Leech</div></div>
+  </div>
+  <div class="g2 mb10">
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">📈 Reviews (30 Tage) – aus Supabase ☁️</div>
+      <div class="cw h200"><canvas id="cline" role="img" aria-label="Reviews">Daten</canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">🎯 Karten pro Deck</div>
+      <div class="cw h200"><canvas id="cdeck" role="img" aria-label="Decks">Daten</canvas></div>
+    </div>
+  </div>
+  <div class="card mb10">
+    <div class="ct">🔥 Lernaktivität – 6 Monate</div>
+    <div class="heatmap">${hm}</div>
+    <div class="row mt8" style="gap:5px;font-size:9px;color:var(--c5)">Weniger ${[0,1,2,3,4,5].map(v=>`<div class="hc h${v}" style="width:10px;height:10px;flex-shrink:0"></div>`).join('')} Mehr</div>
+  </div>
+  <div class="g2">
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">🏆 Skill-Level (EF-Analyse)</div>
+      ${STATE.decks.map(d => {
+        const dc = STATE.cards.filter(c=>c.deck_id===d.id&&c.total_reviews>0);
+        const ef = dc.length ? dc.reduce((s,c)=>s+c.ef,0)/dc.length : 2.5;
+        const pct = Math.round((ef-1.3)/(3.5-1.3)*100);
+        return `<div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+            <span style="color:var(--c2)">${d.icon} ${d.name.split('&')[0].trim()}</span>
+            <span style="font-weight:700;color:${pct>70?'var(--green)':pct>40?'var(--yellow)':'var(--red)'}">${pct}%</span>
+          </div>
+          <div class="sk-bar"><div class="sk-fill" style="width:${pct}%;background:${pct>70?'var(--green)':pct>40?'var(--yellow)':'var(--red)'}"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="ct">💪 Schwächste Karten</div>
+      ${[...STATE.cards].sort((a,b)=>a.ef-b.ef).slice(0,6).map(c=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+        <span style="font-size:18px">${c.image||'📝'}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.word||c.front.slice(0,30)}</div>
+          <div style="font-size:9px;color:var(--c4)">${c.lapses} Fehler · EF: ${(c.ef||2.5).toFixed(1)}</div>
+        </div>
+        <button onclick="openEdit('${c.id}')" class="btn sec" style="font-size:9px;padding:3px 7px">✏️</button>
+      </div>`).join('')}
+    </div>
+  </div>`;
+
+  setTimeout(() => {
+    const gc = 'rgba(255,255,255,.04)';
+    const cl = document.getElementById('cline'), cd = document.getElementById('cdeck');
+    // Use real data from STATE.reviewLog
+    const last30 = Array.from({length:30}, (_, i) => {
+      const d = new Date(Date.now() - (29-i)*86400000).toISOString().slice(0,10);
+      const entry = STATE.reviewLog.find(r => r.day && r.day.slice(0,10) === d);
+      return { correct: entry?.correct || 0, incorrect: entry?.incorrect || 0 };
+    });
+    if (cl) STATE.charts.l = new Chart(cl, {type:'bar', data:{
+      labels: Array.from({length:30},(_,i)=>i%5===0?'T'+(i+1):''),
+      datasets:[
+        {label:'Richtig', data:last30.map(d=>d.correct), backgroundColor:'rgba(74,222,128,.4)', borderRadius:3, stack:'s'},
+        {label:'Falsch', data:last30.map(d=>d.incorrect), backgroundColor:'rgba(248,113,113,.4)', borderRadius:3, stack:'s'}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{grid:{color:gc},ticks:{color:'#475569',font:{size:9}},stacked:true},y:{grid:{color:gc},ticks:{color:'#475569',font:{size:9}},stacked:true}}}});
+    if (cd) STATE.charts.d = new Chart(cd, {type:'bar', data:{
+      labels: STATE.decks.map(d=>d.icon+' '+d.name.split(' ')[0]),
+      datasets:[{data:STATE.decks.map(d=>STATE.cards.filter(c=>c.deck_id===d.id).length),
+        backgroundColor:['rgba(96,165,250,.6)','rgba(45,212,191,.6)','rgba(167,139,250,.6)','rgba(251,146,60,.6)','rgba(244,114,182,.6)','rgba(74,222,128,.6)','rgba(250,204,21,.6)'],
+        borderRadius:5}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},indexAxis:'y',
+        scales:{x:{grid:{color:gc},ticks:{color:'#475569',font:{size:10}}},y:{grid:{color:'none'},ticks:{color:'#64748b',font:{size:10}}}}}});
+  }, 80);
+}
+
+/* ════════════════════════════════════
+   MODULE 12: PAGE – SETTINGS
+════════════════════════════════════ */
+function renderSettings(b) {
+  b.innerHTML = `
+  <div class="g2">
+    <div class="card">
+      <div class="ct">⚙️ Supabase-Verbindung</div>
+      <div style="background:var(--s2);border-radius:var(--ra);padding:14px;font-family:var(--mono);font-size:12px;color:var(--c3);margin-bottom:12px">
+        <div>URL: ${CONFIG.SUPABASE_URL}</div>
+        <div style="margin-top:6px;color:var(--c5)">Key: ${CONFIG.SUPABASE_KEY.slice(0,30)}...</div>
+      </div>
+      <div id="conn-status" style="font-size:12px;padding:10px;border-radius:var(--ra);background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.15);color:var(--green)">☁️ Verbunden mit Supabase</div>
+    </div>
+    <div class="card">
+      <div class="ct">📊 Lerneinstellungen</div>
+      <div class="fr"><label class="fl">Neue Karten pro Tag</label>
+        <input class="fi" id="set-new" type="number" value="${STATE.settings['new_cards_per_day']||20}" min="1" max="100"></div>
+      <div class="fr"><label class="fl">Max. Reviews pro Tag</label>
+        <input class="fi" id="set-rev" type="number" value="${STATE.settings['max_reviews_per_day']||100}" min="10" max="500"></div>
+      <button onclick="saveSettings()" class="btn" style="width:100%;padding:11px">💾 Einstellungen speichern</button>
+    </div>
+  </div>
+  <div class="card mt8">
+    <div class="ct">🗄️ Daten-Management</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <button onclick="doExport()" class="btn sec">📤 Alle Karten exportieren</button>
+      <button onclick="document.getElementById('importModal').classList.add('on')" class="btn sec">📥 JSON importieren</button>
+      <button onclick="if(confirm('Alle Karten-Fortschritte zurücksetzen?'))resetAllProgress()" class="btn danger">↺ Fortschritt Reset</button>
+    </div>
+  </div>`;
+}
+
+async function saveSettings() {
+  const nw = document.getElementById('set-new')?.value || '20';
+  const rv = document.getElementById('set-rev')?.value || '100';
+  CONFIG.NEW_CARDS_PER_DAY = parseInt(nw);
+  await SB.from('settings').upsert([{key:'new_cards_per_day',value:nw},{key:'max_reviews_per_day',value:rv}]);
+  STATE.settings['new_cards_per_day'] = nw;
+  STATE.settings['max_reviews_per_day'] = rv;
+  toast('✅ Gespeichert!', 'ok');
+}
+
+async function resetAllProgress() {
+  setSyncDot('syncing');
+  const { error } = await SB.from('cards').update({interval:1,ef:2.5,reps:0,lapses:0,status:'new',total_reviews:0,correct_reviews:0,due:new Date().toISOString(),last_review:null}).gte('interval',0);
+  if (error) { setSyncDot('err'); toast('Fehler', 'bad'); return; }
+  await loadCards();
+  setSyncDot('ok');
+  toast('Fortschritt zurückgesetzt', 'warn');
+  updateBadges();
+}
+
+/* ════════════════════════════════════
+   MODULE 13: EDIT MODAL
+════════════════════════════════════ */
+let _editId = null;
+function openEdit(id) {
+  const card = getCard(id); if (!card) return;
+  _editId = id;
+  document.getElementById('edit-body').innerHTML = `
+  <div class="fr"><label class="fl">Vorderseite</label><textarea class="fi" id="e-f" rows="3">${card.front}</textarea></div>
+  <div class="fr"><label class="fl">Rückseite (Farsi)</label><textarea class="fi" id="e-b" rows="2">${card.back}</textarea></div>
+  <div class="fr"><label class="fl">Grammatik</label><textarea class="fi" id="e-g" rows="2">${card.grammar||''}</textarea></div>
+  <div class="fr"><label class="fl">Wort</label><input class="fi" id="e-w" value="${card.word||''}"></div>
+  <div class="fr"><label class="fl">Emoji</label><input class="fi" id="e-em" value="${card.image||'📝'}" maxlength="4"></div>
+  <div class="row mt8">
+    <button onclick="doSaveEdit()" class="btn" style="flex:1">💾 Speichern</button>
+    <button onclick="doDeleteCard('${id}')" class="btn danger">🗑️</button>
+    <button onclick="doResetCard('${id}')" class="btn sec">↺ Reset</button>
+  </div>`;
+  document.getElementById('editModal').classList.add('on');
+}
+function closeEdit() { document.getElementById('editModal').classList.remove('on'); _editId = null; }
+
+async function doSaveEdit() {
+  if (!_editId) return;
+  const fields = {
+    front: document.getElementById('e-f')?.value.trim() || '',
+    back: document.getElementById('e-b')?.value.trim() || '',
+    grammar: document.getElementById('e-g')?.value.trim() || '',
+    word: document.getElementById('e-w')?.value.trim() || '',
+    translation: document.getElementById('e-b')?.value.trim() || '',
+    image: document.getElementById('e-em')?.value || '📝',
+  };
+  await updateCardFields(_editId, fields);
+  closeEdit();
+  toast('Gespeichert! ☁️', 'ok');
+  if (STATE.currentPage === 'browse') renderBrowseRows();
+  if (STATE.currentPage === 'voc') renderVocGrid();
+}
+
+async function doDeleteCard(id) {
+  if (!confirm('Karte wirklich löschen?')) return;
+  const ok = await deleteCardFromDB(id);
+  if (ok) { closeEdit(); toast('Gelöscht', 'bad'); if (STATE.currentPage === 'browse') renderBrowseRows(); updateBadges(); }
+}
+
+async function doResetCard(id) {
+  await updateCardFields(id, { interval:1, ef:2.5, reps:0, lapses:0, status:'new', total_reviews:0, correct_reviews:0, due:new Date().toISOString(), last_review:null });
+  closeEdit(); toast('Zurückgesetzt', 'ok');
+}
+
+/* ════════════════════════════════════
+   MODULE 14: AUDIO
+════════════════════════════════════ */
+let _ac = null;
+function playBeep(ok) {
+  try {
+    if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)();
+    const o = _ac.createOscillator(), g = _ac.createGain();
+    o.connect(g); g.connect(_ac.destination);
+    o.frequency.value = ok === null ? 600 : ok ? 880 : 220;
+    o.type = ok === false ? 'sawtooth' : 'sine';
+    g.gain.setValueAtTime(.07, _ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, _ac.currentTime + .2);
+    o.start(); o.stop(_ac.currentTime + .2);
+  } catch(e) {}
+}
+
+/* ════════════════════════════════════
+   MODULE 15: TOAST
+════════════════════════════════════ */
+let _tt = null;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast ' + type + ' on';
+  clearTimeout(_tt); _tt = setTimeout(() => el.className = 'toast', 2800);
+}
+
+/* ════════════════════════════════════
+   MODULE 16: BOOTSTRAP / INIT
+════════════════════════════════════ */
+async function bootstrap() {
+  const loadMsg = document.getElementById('load-msg');
+
+  // Check if API key is set
+  if (CONFIG.SUPABASE_KEY === 'YOUR_PUBLISHABLE_KEY_HERE') {
+    loadMsg.textContent = '⚠️ API Key nicht gesetzt!';
+    loadMsg.style.color = 'var(--red)';
+    setTimeout(() => {
+      document.getElementById('loading-screen').classList.add('hidden');
+      document.getElementById('app').style.display = 'flex';
+      toast('⚠️ Bitte SUPABASE_KEY in CONFIG eintragen!', 'bad');
+      renderDecksOffline();
+    }, 1000);
+    return;
+  }
+
+  loadMsg.textContent = 'Verbinde mit Supabase...';
+  const ok = await initSupabase();
+  if (!ok) {
+    loadMsg.textContent = '❌ Verbindung fehlgeschlagen';
+    loadMsg.style.color = 'var(--red)';
+    return;
+  }
+
+  loadMsg.textContent = 'Lade Decks...';
+  await loadDecks();
+  loadMsg.textContent = 'Lade Karten...';
+  await loadCards();
+  loadMsg.textContent = 'Lade Einstellungen...';
+  await loadSettings();
+
+  const streak = STATE.settings['streak'] || '0';
+  document.getElementById('streak-n').textContent = streak;
+
+  updateBadges();
+  document.getElementById('loading-screen').classList.add('hidden');
+  document.getElementById('app').style.display = 'flex';
+  go('decks');
+}
+
+function renderDecksOffline() {
+  // Fallback when no API key
+  const b = document.getElementById('page-body');
+  b.innerHTML = `<div class="card"><div class="ct">⚠️ Konfiguration erforderlich</div>
+  <p style="color:var(--c3);font-size:13px;line-height:1.8;margin-bottom:14px">Um AnkiPro zu nutzen, trage deinen Supabase-API-Key in den Code ein:</p>
+  <div style="background:var(--s2);border-radius:var(--ra);padding:14px;font-family:var(--mono);font-size:12px;color:var(--teal);border:1px solid var(--bd2)">
+    const CONFIG = {<br>
+    &nbsp;&nbsp;SUPABASE_URL: 'https://mznwahrvpthcmljfbhxf.supabase.co',<br>
+    &nbsp;&nbsp;SUPABASE_KEY: '<span style="color:var(--yellow)">← DEINEN PUBLISHABLE KEY HIER</span>',<br>
+    }
+  </div>
+  <div style="margin-top:14px;font-size:12px;color:var(--c4)">Den Key findest du in: Supabase Dashboard → Settings → API Keys → Publishable key</div>
+  </div>`;
+}
+
+bootstrap();
+</script>
+</body>
+</html>
